@@ -95,7 +95,8 @@ const double JSS_INVALID = -1.;
 
 // Builds the input to jet clustering, with the selection of read_event in
 // the LJP code's process_to_json.C, except that "visible" also drops stable
-// dark-sector particles (|PID| > 4900000). Pythia decays every dark hadron
+// hidden-valley dark-sector particles (4900000 < |PID| <= 5000000); particles
+// above 5000000 are kept. Pythia decays every dark hadron
 // (the invisible ones to 51/53), so this changes nothing there; some Herwig
 // setups leave the invisible dark pions (PID 4900ij1) stable.
 void select_particles(std::vector<fastjet::PseudoJet> &event, TClonesArray *branchParticle, const std::string &stage) {
@@ -115,7 +116,7 @@ void select_particles(std::vector<fastjet::PseudoJet> &event, TClonesArray *bran
             keep = pid > 100 && pid < 1000000000;
         }
         else {  // "visible": drop neutrinos, the invisible HV particles 51 and 53,
-                // and any stable dark-sector particle
+                // and any stable hidden-valley particle (4900000 < |PID| <= 5000000)
             keep = pid != 12 && pid != 14 && pid != 16 && pid != 51 && pid != 53 && (pid <= 4900000 || pid > 5000000 );
         }
 
@@ -271,7 +272,7 @@ void skim_jss_to_json(const char *inputFile, const char *outputFile, const char 
     outfile << "{\n\"settings\": {"
             << "\"input\": " << json_string(inputFile)
             << ", \"stage\": " << json_string(stageName)
-            << ", \"visible_drops\": \"status-1 particles with |PID| in {12, 14, 16, 51, 53} or |PID| > 4900000\""
+            << ", \"visible_drops\": \"status-1 particles with |PID| in {12, 14, 16, 51, 53} or 4900000 < |PID| <= 5000000\""
             << ", \"jet_algorithm\": \"anti-kt\""
             << ", \"R\": " << R
             << ", \"ptmin\": " << ptmin

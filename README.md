@@ -58,7 +58,7 @@ Only stable particles (status 1) are clustered.
 
 | Stage | Particles clustered |
 |---|---|
-| `visible` | everything except neutrinos (12, 14, 16), the invisible hidden-valley states 51 and 53, and any stable dark-sector particle (\|PID\| > 4900000) |
+| `visible` | everything except neutrinos (12, 14, 16), the invisible hidden-valley states 51 and 53, and any stable hidden-valley dark-sector particle (4900000 < \|PID\| ≤ 5000000) |
 | `darkHadron` | stable dark-sector particles only (\|PID\| > 4900000) |
 | `smHadron` | hadrons (100 < \|PID\| < 10⁹), which also includes any stable dark-sector hadron |
 
@@ -123,37 +123,52 @@ A 100000-event file takes 2–5 minutes and about 70 MB of memory. The job needs
 
 ## Plotting
 
+`plot_jss_1d.py` draws Herwig and Pythia distributions in the plotting style of the paper: Herwig as a red solid line, Pythia as a black dashed line, each with its statistical uncertainty as a shaded band.
+
 ```bash
 python3 plot_jss_1d.py \
-    --pythia pythia/model_a.json pythia/model_b.json \
     --herwig herwig/model_a.json herwig/model_b.json \
-    --labels "model a" "model b" \
-    --outdir plots --formats pdf png
+    --pythia pythia/model_a.json pythia/model_b.json \
+    --ratio --outdir plots --formats pdf png
 ```
 
-- The k-th `--pythia` file and the k-th `--herwig` file are the same sample point and share a colour. Pythia is solid and Herwig is dashed. The script prints the pairing first, so check it when the two generators name their files differently.
-- Either generator can be left out, and the lists can differ in length.
-- The legend shows one entry per generator (line style) and one per sample point (colour). The sample-point names come from `--labels`, one per point, in order. Without `--labels`, each name is the JSON file name, with the `LambdaNPHV_X_mpiLambda_Y` scan names of our samples shortened. `--pythia-label` and `--herwig-label` rename the generators.
-- `--ratio` adds a ratio panel, meant for a few sample points, for example one Pythia file and its Herwig counterpart. It shows Herwig/Pythia for every sample point with both generators. With only one generator, each file is divided by the first file in its figure.
-- There is no limit on the number of files. One figure holds at most 8 sample points, one per palette colour. More points are split over numbered figures (`mass_1.pdf`, `mass_2.pdf`, …), and each point keeps its colour across all variables.
+- The k-th `--herwig` file and the k-th `--pythia` file are the same sample point. The script prints the pairing first, so check it when the two generators name their files differently. Either generator can be left out, and the lists can differ in length.
+- `--ratio` adds a Herwig/Pythia pad, on a log scale from 0.2 to 2, below every panel whose point has both generators.
+- The y axis, labelled "Density", is $1/N_\text{jets}\,dN/dx$: the fraction of a sample's jets in a bin divided by the bin width, so the area under each curve is 1, less the fraction of jets outside the plotted range. With `--norm events` it is $1/N_\text{events}\,dN/dx$ instead, and labelled so.
+- The y axis is logarithmic; `--liny` makes it linear.
 - The plotted variables default to `mass msd lha c2 tau21 tau32`. Choose others with `--variables`; any field of the JSON works.
+
+The output, in `--outdir`:
+
+| File | Content |
+|---|---|
+| `figures/<var1>_<var2>_…` | paper figures, one per `--figure` (default `lha,mass,msd` and `c2,tau21,tau32`): one row per variable, one column per sample point, point labels as column titles, one y range per row with y labels on the left column only, one legend at the bottom |
+| `by_variable/<variable>` | one page per variable, one column per sample point, titled with its label: `--columns` (default 4) per row, `--per-page` (default 8) per page, further points on `<variable>_2`, … |
+| `by_point/<point>/summary` | one page per sample point, one panel per variable (2 × 3 for the default six) |
+| `by_point/<point>/<variable>` | each of those panels on its own |
+
+`<point>` is the file name of the point's Pythia file, or of its Herwig file if it has none.
+
+Sample-point labels come from `--labels`, one per point, in order; `\n` in a label starts a new line. Without `--labels`, a file name containing `LambdaNPHV_<L>_mpiLambda_<r>` or `LD<L>_MPI_OVER_LD<r>` gives "$\Lambda_D = L$ GeV, $m_{\pi_D}/\Lambda_D = r$", and any other file name is used as it is. `--herwig-label` and `--pythia-label` rename the generators (default "Herwig 7" and "Pythia 8").
 
 Useful options:
 
 | Option | Effect |
 |---|---|
-| `--labels "m = 10 GeV" "m = 20 GeV"` | legend names of the sample points |
-| `--ratio` | add the ratio panel |
+| `--labels "model a" "model b"` | names of the sample points |
+| `--figure lha,mass,msd` | variables of one paper figure, one row each; repeat for more figures |
+| `--outputs figures` | make only some outputs: `figures`, `by_variable`, `by_point` (default: all) |
+| `--ratio` | add the Herwig/Pythia ratio pads |
 | `--norm jets` / `--norm events` | $1/N_\text{jets}\,dN/dx$ (shape, the default) or $1/N_\text{events}\,dN/dx$ |
 | `--abseta-max 2.4` | keep jets with $\lvert\eta\rvert < 2.4$ |
 | `--ptmin`, `--ptmax` | tighter $p_T$ window than the skim's |
 | `--leading 2` | keep only the two hardest jets of each event |
 | `--binning mass=0,250,50` | override one variable's binning; repeat for more |
-| `--pythia-label`, `--herwig-label` | generator names in the legend, e.g. `"Pythia 8.315"` |
-| `--per-figure 4` | fewer sample points per figure |
-| `--logy`, `--ratio-range 0.8 1.2` | axis settings |
+| `--annotate`, `--title "text"` | write the jet selection, or a line of text, in every panel |
+| `--liny`, `--ratio-range 0.5 1.5` | axis settings |
+| `--line-scale 0.7` | multiply every line width (default 1) |
 
-Error bars are statistical only: $\sqrt{N}$ for a bin with $N$ jets, scaled like the bin content. Ratio error bars add the two relative uncertainties in quadrature, which assumes independent samples. The skim stores no event weights, so the samples must be unweighted.
+Uncertainties are statistical only: $\sqrt{N}$ for a bin with $N$ jets, scaled like the bin content. Ratio uncertainties add the two relative uncertainties in quadrature, which assumes independent samples. The skim stores no event weights, so the samples must be unweighted.
 
 The script prints, for each file, how many jets it skipped because a value was invalid (−1) and how many fell outside the plotted range. It also warns if two files were skimmed with different settings.
 
